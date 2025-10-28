@@ -1,0 +1,455 @@
+:root {
+    /* Define a clean, professional color palette */
+    --primary-color: #1abc9c; /* Deep Teal/Turquoise for key elements */
+    --secondary-color: #34495e; /* Dark Blue/Grey for text and structure */
+    --link-color: #3498db;      /* Blue for primary actions/links */
+    --success-color: #2ecc71;
+    --warning-color: #f1c40f;
+    --error-color: #e74c3c;
+    --light-bg: #ecf0f1;        /* Light background */
+    --card-bg: #ffffff;         /* White card background */
+    --text-light: #95a5a6;      /* Lighter grey text */
+    --shadow-subtle: 0 4px 12px rgba(0, 0, 0, 0.08);
+    --shadow-hover: 0 8px 18px rgba(0, 0, 0, 0.15);
+}
+
+/* Make box-sizing predictable across the whole site so padding doesn't cause unexpected overflow */
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+/* --- Base & Layout --- */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: var(--light-bg);
+    padding: 0;
+    margin: 0;
+    line-height: 1.6;
+    color: var(--secondary-color);
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+    
+}
+
+/* --- Header & Status --- */
+header {
+    text-align: center;
+    background-color: var(--card-bg);
+    padding: 40px 20px 20px;
+    border-bottom: 3px solid var(--primary-color);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+}
+
+.header-content h1 {
+    color: var(--primary-color);
+    font-size: 2.5em;
+    margin-bottom: 5px;
+}
+
+.header-content i {
+    margin-right: 10px;
+}
+
+.subtitle {
+    color: var(--text-light);
+    margin-top: 0;
+    font-size: 1.1em;
+}
+
+.status-message {
+    padding: 8px 15px;
+    border-radius: 20px;
+    font-weight: 600;
+    display: inline-block;
+    margin-top: 15px;
+    font-size: 0.95em;
+    transition: background-color 0.3s;
+}
+
+.status-message.loading { background-color: var(--warning-color); color: #333; }
+.status-message.success { background-color: var(--success-color); color: white; }
+.status-message.warning { background-color: #f39c12; color: white; }
+.status-message.error { background-color: var(--error-color); color: white; }
+
+/* --- Search Bar Styling --- */
+.search-container {
+    margin: 40px auto 30px;
+    display: flex;
+    gap: 10px;
+    max-width: 900px;
+}
+
+.search-container input {
+    flex-grow: 1;
+    padding: 14px 20px;
+    border: 2px solid #ddd;
+    border-radius: 8px;
+    font-size: 1rem;
+    transition: border-color 0.3s, box-shadow 0.3s;
+    background-color: white;
+    /* prevent long placeholder or input text from overflowing the control */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    /* allow the input to shrink correctly inside a flex container */
+    min-width: 0;
+}
+.search-container input:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(26, 188, 156, 0.2);
+}
+
+.search-container button {
+    padding: 14px 25px;
+    border: none;
+    border-radius: 8px;
+    background-color: var(--link-color);
+    color: white;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background-color 0.2s, transform 0.1s;
+    white-space: nowrap;
+}
+.search-container button:hover {
+    background-color: #2980b9;
+    transform: translateY(-1px);
+}
+.search-container #resetButton {
+    background-color: #bdc3c7; /* Lighter grey for reset */
+}
+.search-container #resetButton:hover {
+    background-color: #95a5a6;
+}
+
+/* --- Job Grid and Card --- */
+.job-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+    row-gap: 30px;      /* increased vertical spacing */
+    column-gap: 20px;   /* horizontal spacing between cards */
+    margin-top: 28px;
+}
+
+.job-card {
+    background-color: var(--card-bg);
+    border-radius: 12px;
+    padding: 22px;
+    box-shadow: 0 6px 18px rgba(33,33,33,0.06);
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+
+    /* Ensure card integrity for multi-line content */
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 180px;
+}
+
+.job-card::before {
+    content: '';
+    height: 6px;
+    width: 60px;
+    background: linear-gradient(90deg, var(--primary-color), var(--link-color));
+    border-radius: 6px;
+    display: block;
+    margin-bottom: 12px;
+}
+
+.job-card:hover {
+    transform: translateY(-6px) scale(1.005);
+    box-shadow: 0 12px 30px rgba(33,33,33,0.12);
+}
+
+.job-card h2 {
+    color: var(--secondary-color);
+    font-size: 1.4em;
+    margin-top: 0;
+    margin-bottom: 15px;
+    line-height: 1.2;
+}
+
+.job-meta {
+    display: flex;
+    flex-wrap: wrap; /* Allows wrapping on small screens */
+    gap: 15px;
+    font-size: 0.9em;
+    color: #7f8c8d;
+    margin-bottom: 15px;
+}
+
+.job-meta i {
+    margin-right: 5px;
+    color: var(--primary-color);
+}
+
+.job-card p {
+    color: #555;
+    line-height: 1.5;
+    margin-bottom: 20px;
+    flex-grow: 1;
+}
+
+/* View Details Button Styling (Critical for UX) */
+.view-details-btn {
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: linear-gradient(90deg, var(--link-color), #2ecc71);
+    color: white;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 12px rgba(52,152,219,0.2);
+    border: none;
+    text-decoration: none;
+    font-size: 0.9em;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+    transition: all 0.25s ease;
+}
+.view-details-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(52,152,219,0.3);
+}
+
+/* --- Empty and Loading States --- */
+.loading-state, .empty-state, .alert-box {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-light);
+    font-size: 1.2em;
+    background-color: var(--card-bg);
+    border-radius: 8px;
+    box-shadow: var(--shadow-subtle);
+}
+
+/* Page header for Jobs */
+.page-header {
+    text-align: center;
+    margin: 20px 0 10px;
+}
+.page-header h1 {
+    margin: 0;
+    color: var(--primary-color);
+    font-size: 2em;
+}
+.page-header .subtitle-small {
+    margin-top: 6px;
+    color: var(--text-light);
+}
+
+.loading-state i, .empty-state i, .alert-box i {
+    color: var(--primary-color);
+    margin-bottom: 20px;
+}
+
+.alert-box.error {
+    background-color: #f8d7da;
+    color: var(--error-color);
+    border: 1px solid #f5c6cb;
+    border-radius: 8px;
+}
+
+
+/* --- Responsive Adjustments --- */
+@media (max-width: 900px) {
+    .header-content h1 {
+        font-size: 2em;
+    }
+}
+
+@media (max-width: 600px) {
+    .container {
+        padding: 10px;
+    }
+    header {
+        padding: 30px 10px 15px;
+    }
+    .header-content h1 {
+        font-size: 1.8em;
+    }
+    .job-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+    /* Stack search elements on mobile */
+    .search-container {
+        flex-direction: column;
+        gap: 10px;
+    }
+    .search-container button {
+        width: 100%;
+    }
+    .job-card {
+        padding: 20px;
+    }
+    .job-meta {
+        flex-direction: column;
+        gap: 5px;
+    }
+    .nav-bar {
+        flex-direction: column;
+        gap: 12px;
+    }
+    .nav-bar .brand {
+        justify-content: center;
+    }
+    .card-actions {
+        flex-direction: column;
+        gap: 8px;
+    }
+    .card-actions .view-details-btn {
+        width: 100%;
+    }
+}
+
+/* --- Navbar & Auth Styles --- */
+.nav-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+}
+.nav-bar .brand {
+    /* allow the brand area to take available space and center its content */
+    flex: 1 1 auto;
+    display: flex;
+    justify-content: center;
+}
+.nav-bar .nav-links {
+    /* keep the nav-links only as wide as needed so brand can center */
+    flex: 0 0 auto;
+}
+.nav-bar .brand h1, .nav-bar .brand h2 {
+    margin: 0;
+    color: var(--primary-color);
+}
+.nav-links {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+.btn {
+    padding: 8px 14px;
+    border-radius: 8px;
+    background-color: var(--primary-color);
+    color: white;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+.btn:hover {
+    background-color: #16a085;
+    transform: translateY(-1px);
+}
+.btn-outline {
+    background-color: transparent;
+    color: var(--secondary-color);
+    border: 1px solid #ddd;
+}
+.btn-outline:hover {
+    background-color: #f8f9fa;
+    border-color: #bbb;
+}
+
+.auth-container {
+    max-width: 420px;
+    margin: 40px auto;
+    background: var(--card-bg);
+    padding: 28px;
+    border-radius: 10px;
+    box-shadow: var(--shadow-subtle);
+}
+.auth-container h2 { margin-top: 0; }
+.auth-container input { 
+    width: 100%; 
+    padding: 12px; 
+    margin: 8px 0 16px; 
+    border-radius: 8px; 
+    border: 1px solid #ddd;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+.auth-container input:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(26, 188, 156, 0.15);
+}
+.auth-msg { margin-top: 10px; font-weight: 600; }
+
+/* Job description improvements */
+.job-card .job-description {
+    color: #444;
+    line-height: 1.6;
+    margin-bottom: 12px;
+    white-space: pre-wrap; /* preserve newlines */
+    max-height: 108px; /* ~6 lines */
+    overflow: hidden;
+    position: relative;
+    transition: max-height 0.2s ease;
+}
+.job-card .job-description.expanded {
+    max-height: 2000px;
+}
+.read-more {
+    display: inline-block;
+    margin-top: 8px;
+    color: var(--link-color);
+    cursor: pointer;
+    font-weight: 700;
+    text-decoration: underline;
+    background: transparent;
+    border: none;
+    padding: 0;
+}
+
+/* Job card actions layout */
+.job-card .card-actions {
+    margin-top: 12px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+/* Improve job-details layout */
+.job-details-container {
+    max-width: 900px;
+    margin: 30px auto;
+}
+.job-details-container .job-card {
+    padding: 28px;
+}
+
+/* Small responsive tweaks */
+@media (max-width: 600px) {
+    .job-card .job-description { max-height: 140px; }
+}
+
+/* Ensure placeholders don't wrap or overflow visually on inputs */
+input[type="text"], input[type="email"], input[type="password"] {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    /* make inputs sizing predictable and prevent accidental overflow */
+    box-sizing: border-box;
+    display: block;
+    max-width: 100%;
+    min-width: 0;
+}
+input[type="text"]::placeholder,
+input[type="email"]::placeholder,
+input[type="password"]::placeholder {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Inputs that have an icon/button overlaid need extra right padding to avoid text hiding under the icon */
+.input-with-icon input {
+    padding-right: 48px; /* leave room for the absolute-positioned icon/button */
+}

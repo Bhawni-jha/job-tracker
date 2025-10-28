@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>All Jobs | Global Job Intellect</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Font Awesome for icons (matches homepage) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+  <div class="container">
+      <div class="nav-bar">
+      <div class="brand"></div>
+      <div class="nav-links">
+        <a href="/saved-jobs.html" class="btn" style="margin-right:8px;">My Jobs</a>
+        <span id="userLabel" style="margin-right:10px;color:#555"></span>
+        <button id="logoutBtn" class="btn btn-outline">Log out</button>
+      </div>
+    </div>
+
+    <div class="page-header">
+      <h1>Explore Top Opportunities</h1>
+      <div class="subtitle-small">Find your next role — curated and updated hourly</div>
+      <p id="updateStatus" class="status-message loading">Initializing feed...</p>
+    </div>
+
+    <main>
+      <div class="search-container">
+        <input type="text" id="searchInput" placeholder="Search by title, company, or keyword (e.g., React, AWS)..." onkeyup="if(event.key === 'Enter') document.getElementById('searchButton').click()">
+        <button id="searchButton"><i class="fas fa-search"></i> Search</button>
+        <button id="resetButton" id="resetButton" style="background-color: var(--text-light);">Reset</button>
+      </div>
+
+      <div id="jobList" class="job-grid"></div>
+    </main>
+  </div>
+
+  <script>
+    // Require auth and show user info in navbar
+    async function ensureAuth() {
+      const res = await fetch('/api/current-user');
+      const data = await res.json();
+      if (!data.user) {
+        window.location.href = '/login.html';
+        return null;
+      }
+      // Show user's name or email in navbar
+      const label = document.getElementById('userLabel');
+      label.textContent = data.user.name ? `Signed in as ${data.user.name}` : `Signed in as ${data.user.email}`;
+      return data.user;
+    }
+
+    function formatJobCard(job) {
+      const searchQuery = encodeURIComponent(job.title + ' ' + job.company);
+      const googleSearchUrl = `https://www.google.com/search?q=${searchQuery}`;
+
+      // Short preview like homepage (150 chars)
+      const raw = (job.description || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const preview = raw.length > 150 ? raw.substring(0,150) + '...' : raw;
+
+      return `
+        <div class="job-card">
+          <h2>${job.title}</h2>
+          <div class="job-meta">
+            <span class="company-tag"><i class="fas fa-building"></i> ${job.company}</span>
+            <span class="time-tag"><i class="fas fa-clock"></i> Cached: ${new Date(job.cachedAt).toLocaleString()}</span>
+          </div>
+          <p>${preview}</p>
+          <div class="card-actions">
+            <a href="${googleSearchUrl}" target="_blank" class="view-details-btn">Open in Google</a>
+            <a href="/job-details.html?id=${job._id}" class="view-details-btn">View Details</a>
+          </div>
+        </div>
+      `;
+    }
+
+    // No read-more handlers for authenticated view; "View Details" provides full content
+
+    async function loadJobs(searchTerm = '') {
+      const auth = await ensureAuth();
+      if (!auth) return;
+
+      const jobListElement = document.getElementById('jobList');
+      const statusElement = document.getElementById('updateStatus');
+
+      // Show loading state similar to homepage
+      jobListElement.innerHTML = `
+        <div class="loading-state">
+          <i class="fas fa-satellite-dish fa-spin fa-4x"></i>
+          <p>Fetching jobs matching criteria...</p>
+        </div>
+      `;
+      if (statusElement) {
+        statusElement.className = 'status-message loading';
+        statusElement.textContent = 'Fetching data from server cache...';
+      }
+
+      const url = searchTerm ? `/api/jobs?search=${encodeURIComponent(searchTerm)}` : '/api/jobs';
+
+      try {
+        const res = await fetch(url);
+        if (res.status === 204) {
+          jobListElement.innerHTML = '<div class="empty-state"><i class="fas fa-filter fa-3x"></i><p>No jobs found matching your search term.</p><small>Try a broader keyword or reset the search.</small></div>';
+          if (statusElement) {
+            statusElement.className = 'status-message warning';
+            statusElement.textContent = `Search complete. 0 results found for "${searchTerm || 'all jobs'}".`;
+          }
+          return;
+        }
+        if (!res.ok) throw new Error(`HTTP error! Status: ${res.status}`);
+
+        const jobs = await res.json();
+        if (!jobs || jobs.length === 0) {
+          jobListElement.innerHTML = '<div class="empty-state"><i class="fas fa-heartbeat fa-3x"></i><p>No jobs found in cache.</p></div>';
+          if (statusElement) {
+            statusElement.className = 'status-message warning';
+            statusElement.textContent = 'Feed is dry. No jobs found in cache.';
+          }
+          return;
+        }
+
+        jobListElement.innerHTML = jobs.map(formatJobCard).join('');
+
+        if (statusElement) {
+          statusElement.className = 'status-message success';
+          statusElement.textContent = searchTerm
+            ? `Search complete: ${jobs.length} results found for "${searchTerm}".`
+            : `Live Feed: ${jobs.length} results displayed (Last updated: ${new Date(jobs[0].cachedAt).toLocaleTimeString()})`;
+        }
+      } catch (err) {
+        jobListElement.innerHTML = `
+          <div class="alert-box error">
+            <i class="fas fa-exclamation-triangle fa-3x"></i>
+            <p>Feed Disruption: Could not connect to the internal cache server.</p>
+            <small>Check backend status. Error: ${err.message}</small>
+          </div>
+        `;
+        if (statusElement) {
+          statusElement.className = 'status-message error';
+          statusElement.textContent = 'Connection Lost. Check console.';
+        }
+        console.error('LoadJobs error:', err);
+      }
+    }
+
+    // Search controls
+    document.getElementById('searchButton').addEventListener('click', () => {
+      const q = document.getElementById('searchInput').value.trim();
+      loadJobs(q);
+    });
+    document.getElementById('resetButton').addEventListener('click', () => {
+      document.getElementById('searchInput').value = '';
+      loadJobs('');
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await fetch('/api/logout', { method: 'POST' });
+      window.location.href = '/';
+    });
+
+    // Initialize
+    loadJobs();
+  </script>
+</body>
+</html>

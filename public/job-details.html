@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Job Details | Global Job Intellect</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    /* Page-specific tweaks for job details interactivity */
+    .job-details-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+    .job-title-row { display:flex; align-items:center; gap:12px; }
+    .job-badge { background:var(--primary-color); color:white; padding:6px 10px; border-radius:999px; font-weight:700; font-size:0.9rem; }
+  .job-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .job-actions .small-btn { padding:8px 10px; border-radius:8px; background:#f5f7f8; border:1px solid #e1e6e9; cursor:pointer; color:var(--secondary-color); font-weight:600; }
+  .job-actions .small-btn.primary { background: linear-gradient(90deg,var(--link-color),var(--primary-color)); color:white; border:none; }
+  /* collapsed description shows a fading bottom overlay; overlay hidden when expanded */
+  .job-description { transition: max-height 420ms ease; }
+  .job-description.collapsed { max-height:140px; overflow:hidden; position:relative; }
+  .job-description .fade-bottom { display:none; }
+  .job-description.collapsed .fade-bottom { display:block; position:absolute; left:0; right:0; bottom:0; height:48px; background: linear-gradient(180deg, rgba(255,255,255,0), rgba(236,240,241,0.95)); }
+    .toast { position:fixed; right:20px; bottom:24px; background:#222; color:white; padding:10px 14px; border-radius:8px; box-shadow:0 6px 18px rgba(0,0,0,0.18); display:none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="nav-bar">
+      <div class="brand"><h2>Job Details</h2></div>
+      <div class="nav-links">
+        <a href="/jobs.html" class="btn btn-outline">Back</a>
+      </div>
+    </div>
+
+    <main>
+      <div id="content" class="job-details-container"></div>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </main>
+  </div>
+
+  <script>
+    function getQueryParam(name) {
+      const params = new URLSearchParams(window.location.search);
+      return params.get(name);
+    }
+
+    async function loadDetails() {
+      const id = getQueryParam('id');
+      if (!id) {
+          document.getElementById('content').innerHTML = '<p>Missing job id.</p>';
+          return;
+        }
+
+        const res = await fetch(`/api/jobs/${id}`);
+      if (res.status === 401) {
+        window.location.href = '/login.html';
+        return;
+      }
+      if (res.status === 404) {
+        document.getElementById('content').innerHTML = '<p>Job not found.</p>';
+        return;
+      }
+
+      const job = await res.json();
+      const google = 'https://www.google.com/search?q=' + encodeURIComponent(job.title + ' ' + job.company);
+
+      // sanitize and preserve newlines
+      const safeDesc = (job.description || '').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+
+      document.getElementById('content').innerHTML = `
+        <div class="job-card">
+          <div class="job-details-header">
+            <div class="job-title-row">
+              <div>
+                <h2 style="margin:0 0 6px 0;">${job.title}</h2>
+                <div class="job-meta">
+                  <span class="company-tag"><i class="fas fa-building"></i> ${job.company}</span>
+                  <span class="time-tag"><i class="fas fa-clock"></i> Cached: ${new Date(job.cachedAt).toLocaleString()}</span>
+                </div>
+              </div>
+            </div>
+            <div class="job-actions">
+              <button id="saveBtn" class="small-btn" title="Save job"><i class="fas fa-bookmark"></i> Save</button>
+              <button id="copyBtn" class="small-btn" title="Copy link"><i class="fas fa-link"></i> Copy</button>
+              <a href="${google}" target="_blank" class="small-btn primary">Apply / Search</a>
+            </div>
+          </div>
+
+          <div id="desc" class="job-description collapsed">${safeDesc}<div class="fade-bottom"></div></div>
+          <div style="margin-top:14px; display:flex; gap:10px; align-items:center;">
+            <button id="toggleDescBtn" class="view-details-btn">Read more</button>
+            <a href="/jobs.html" class="view-details-btn">Back to all jobs</a>
+          </div>
+        </div>
+      `;
+
+      // interactive behaviors
+      const toast = document.getElementById('toast');
+      function showToast(text){
+        toast.textContent = text; toast.style.display = 'block';
+        setTimeout(()=>{ toast.style.display = 'none'; }, 2200);
+      }
+
+      const saveBtn = document.getElementById('saveBtn');
+      const copyBtn = document.getElementById('copyBtn');
+      const toggleBtn = document.getElementById('toggleDescBtn');
+      const descEl = document.getElementById('desc');
+
+      // ensure initial collapsed max-height is applied so expand animation works
+      if (descEl.classList.contains('collapsed')) {
+        descEl.style.maxHeight = '140px';
+      } else {
+        descEl.style.maxHeight = 'none';
+      }
+      // saved jobs in localStorage
+      function isSaved(id){
+        try{ const s = JSON.parse(localStorage.getItem('savedJobs')||'[]'); return s.includes(id); } catch(e){ return false; }
+      }
+      function setSaved(id, val){
+        try{
+          const s = JSON.parse(localStorage.getItem('savedJobs')||'[]');
+          const idx = s.indexOf(id);
+          if(val && idx===-1) s.push(id);
+          if(!val && idx!==-1) s.splice(idx,1);
+          localStorage.setItem('savedJobs', JSON.stringify(s));
+        }catch(e){}
+      }
+
+      function updateSaveUI(){
+        const saved = isSaved(job._id);
+        saveBtn.innerHTML = saved ? '<i class="fas fa-bookmark"></i> Saved' : '<i class="fas fa-bookmark"></i> Save';
+        saveBtn.classList.toggle('primary', saved);
+      }
+      updateSaveUI();
+
+      saveBtn.addEventListener('click', ()=>{
+        setSaved(job._id, !isSaved(job._id));
+        updateSaveUI();
+        showToast(isSaved(job._id)?'Saved to My Jobs':'Removed from My Jobs');
+      });
+
+      copyBtn.addEventListener('click', async ()=>{
+        try{ await navigator.clipboard.writeText(window.location.href); showToast('Link copied'); } catch(e){ showToast('Copy failed'); }
+      });
+
+      // Toggle description with smooth height animation
+      toggleBtn.addEventListener('click', ()=>{
+        const isCollapsed = descEl.classList.contains('collapsed');
+        if (isCollapsed) {
+          // expand: set to exact scrollHeight then remove max-height after transition
+          const full = descEl.scrollHeight + 'px';
+          descEl.style.maxHeight = full;
+          // allow repaint then remove the collapsed class
+          requestAnimationFrame(()=>{
+            descEl.classList.remove('collapsed');
+            // after transition complete, clear maxHeight to allow natural height
+            setTimeout(()=>{ descEl.style.maxHeight = 'none'; }, 420);
+          });
+          toggleBtn.textContent = 'Show less';
+        } else {
+          // collapse: set explicit height, then force to collapsed max
+          const cur = descEl.scrollHeight + 'px';
+          descEl.style.maxHeight = cur;
+          // force reflow
+          void descEl.offsetHeight;
+          descEl.classList.add('collapsed');
+          // animate to collapsed height
+          requestAnimationFrame(()=>{ descEl.style.maxHeight = '140px'; });
+          toggleBtn.textContent = 'Read more';
+          descEl.scrollIntoView({ behavior:'smooth', block:'start' });
+        }
+      });
+    }
+
+    loadDetails();
+  </script>
+</body>
+</html>
